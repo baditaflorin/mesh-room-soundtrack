@@ -109,43 +109,38 @@ function Body({ room, config }: { room: YRoom; config: MeshConfig }) {
   const present = room.peerCount + 1;
   const isHttp = (u?: string) => !!u && !!safeUrl(u, { allowSchemes: ["http:", "https:"] });
 
-  const row = (t: Track) => {
-    const mine = t.peerId === room.peerId;
-    const mv = myVote(t.id);
-    return (
-      <li key={t.id} className="track-row">
-        <div className="track-meta">
-          <div className="track-title">{t.title}</div>
-          <div className="track-sub">
-            {t.artist} <span aria-hidden="true">·</span> added by {nameOf(t.peerId) ?? "a peer"}
-          </div>
+  const votesLabel = (n: number, word: string) => `${n} ${word}${Math.abs(n) === 1 ? "" : "s"}`;
+
+  // The song on top gets the same two arrows as the rest, so it can be voted down again.
+  const arrows = (t: Track) =>
+    (["up", "down"] as const).map((dir) => (
+      <MeshButton
+        key={dir}
+        className={`track-btn ${myVote(t.id) === dir ? "track-btn-on" : ""}`}
+        size="sm"
+        variant="quiet"
+        onClick={() => vote(t.id, dir)}
+        disabled={t.peerId === room.peerId}
+        aria-label={`${dir}vote ${t.title}`}
+      >
+        <span aria-hidden="true">{dir === "up" ? "▲" : "▼"}</span>
+      </MeshButton>
+    ));
+
+  const row = (t: Track) => (
+    <li key={t.id} className="track-row">
+      <div className="track-meta">
+        <div className="track-title">{t.title}</div>
+        <div className="track-sub">
+          {t.artist} <span aria-hidden="true">·</span> added by {nameOf(t.peerId) ?? "a peer"}
         </div>
-        <span className="track-score" aria-label={`${score(t.id)} votes`}>
-          {score(t.id)}
-        </span>
-        <MeshButton
-          className={`track-btn ${mv === "up" ? "track-btn-on" : ""}`}
-          size="sm"
-          variant="quiet"
-          onClick={() => vote(t.id, "up")}
-          disabled={mine}
-          aria-label={`upvote ${t.title}`}
-        >
-          <span aria-hidden="true">▲</span>
-        </MeshButton>
-        <MeshButton
-          className={`track-btn ${mv === "down" ? "track-btn-on" : ""}`}
-          size="sm"
-          variant="quiet"
-          onClick={() => vote(t.id, "down")}
-          disabled={mine}
-          aria-label={`downvote ${t.title}`}
-        >
-          <span aria-hidden="true">▼</span>
-        </MeshButton>
-      </li>
-    );
-  };
+      </div>
+      <span className="track-score" aria-label={votesLabel(score(t.id), "vote")}>
+        {score(t.id)}
+      </span>
+      {arrows(t)}
+    </li>
+  );
 
   return (
     <main className="soundtrack-page" aria-labelledby="soundtrack-title">
@@ -170,7 +165,9 @@ function Body({ room, config }: { room: YRoom; config: MeshConfig }) {
         <MeshSurface as="section" tone="raised" padding="none" className="track-stage">
           <div className="track-stage-topline">
             <span className="track-now-label">{now ? "Top of queue" : "The room is quiet"}</span>
-            {now ? <span className="track-vote-summary">{score(now.id)} group votes</span> : null}
+            {now ? (
+              <span className="track-vote-summary">{votesLabel(score(now.id), "group vote")}</span>
+            ) : null}
           </div>
           {now ? (
             <div className="track-now">
@@ -193,6 +190,7 @@ function Body({ room, config }: { room: YRoom; config: MeshConfig }) {
                     </>
                   ) : null}
                 </p>
+                <div className="track-now-votes">{arrows(now)}</div>
               </div>
             </div>
           ) : (

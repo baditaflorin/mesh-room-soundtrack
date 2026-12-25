@@ -250,6 +250,12 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+.track-now-votes {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
 .track-now-sub {
   margin-top: 0.35rem;
   color: var(--mesh-accent);
